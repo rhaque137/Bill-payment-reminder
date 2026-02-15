@@ -1,6 +1,7 @@
 import os
 import sys
 import io
+import datetime
 import contextlib
 import importlib
 from flask import Flask, request, render_template_string
@@ -61,6 +62,14 @@ TEMPLATE = """
                 <input type="text" name="telegram_chat_id" id="telegram_chat_id" value="{{ telegram_chat_id }}" required>
             </div>
 
+            <div class="form-group">
+                <label for="test_mode">
+                    <input type="checkbox" name="test_mode" id="test_mode" value="true">
+                    Test Mode (Ignore 3-day Due Date Rule)
+                </label>
+                <div style="font-size: 0.85rem; color: #666;">If checked, Rybot will send a notification for ANY bill found, regardless of the due date.</div>
+            </div>
+
             <button type="submit">Run Agent Now</button>
         </form>
     </div>
@@ -86,12 +95,14 @@ def run_agent():
     gemini_key = request.form.get('gemini_api_key', '')
     bot_token = request.form.get('telegram_bot_token', '')
     chat_id = request.form.get('telegram_chat_id', '')
+    test_mode = request.form.get('test_mode', 'false')
 
     # Set environment variables
     os.environ['GMAIL_TOKEN_JSON'] = gmail_token
     os.environ['GEMINI_API_KEY'] = gemini_key
     os.environ['TELEGRAM_BOT_TOKEN'] = bot_token
     os.environ['TELEGRAM_CHAT_ID'] = chat_id
+    os.environ['RYBOT_TEST_MODE'] = test_mode
 
     # Capture stdout/stderr
     log_capture = io.StringIO()

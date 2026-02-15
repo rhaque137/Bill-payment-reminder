@@ -26,7 +26,7 @@ def get_gmail_service():
             creds_data = json.loads(token_json)
             creds = Credentials.from_authorized_user_info(creds_data, SCOPES)
         except json.JSONDecodeError:
-            print("Error decoding GMAIL_TOKEN_JSON.")
+            print("Error: GMAIL_TOKEN_JSON is not valid JSON. Please ensure it is a valid JSON object string.")
             return None
 
     if not creds or not creds.valid:
@@ -37,6 +37,10 @@ def get_gmail_service():
                 print(f"Error refreshing token: {e}")
                 return None
         else:
+            if creds and creds.expired and not creds.refresh_token:
+                 print("Error: Token is expired and no refresh_token found in GMAIL_TOKEN_JSON. Please generate a new token with offline access (including a refresh_token).")
+                 return None
+
             # Fallback to local flow if credentials.json exists (for local setup)
             if os.path.exists('credentials.json'):
                 try:
@@ -188,7 +192,13 @@ def main():
 
     today = datetime.date.today()
     target_date = today + datetime.timedelta(days=3)
+
+    # Check for Test Mode
+    test_mode = os.environ.get('RYBOT_TEST_MODE', 'false').lower() == 'true'
+
     print(f"Today: {today}, Checking for Due Date: {target_date}")
+    if test_mode:
+        print("⚠️ TEST MODE ENABLED: Will alert on ALL found bills regardless of due date.")
 
     for email_body in emails:
         data = analyze_with_gemini(email_body)
@@ -200,12 +210,14 @@ def main():
                 try:
                     due_date = datetime.datetime.strptime(due_date_str, '%Y-%m-%d').date()
 
-                    if due_date == target_date:
+                    if due_date == target_date or test_mode:
                         biller = data.get('biller') or "Unknown Biller"
                         amount = data.get('amount') or "Unknown Amount"
 
+                        prefix = "[TEST MODE] " if test_mode else ""
+
                         message = (
-                            f"*Bill Payment Reminder* 🚨\n\n"
+                            f"{prefix}*Bill Payment Reminder* 🚨\n\n"
                             f"*Biller:* {biller}\n"
                             f"*Amount:* {amount}\n"
                             f"*Due Date:* {due_date_str}\n"
