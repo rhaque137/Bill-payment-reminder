@@ -9,6 +9,7 @@ An autonomous Python-based "Bill Payment Reminder Agent" that scans your Gmail f
 - **Smart Trigger**: Alerts only if the Due Date is exactly 3 days away.
 - **Telegram Alerts**: Sends formatted notifications.
 - **Automation**: Designed to run daily via GitHub Actions.
+- **Web Interface**: Includes a Flask-based web interface for easy testing and execution.
 
 ## Setup
 
@@ -50,11 +51,22 @@ GEMINI_API_KEY=your_gemini_api_key
 
 ### Usage
 
+**Option 1: Command Line**
+
 Run the script manually:
 
 ```bash
 python main.py
 ```
+
+**Option 2: Web Interface (For Testing)**
+
+Start the web interface:
+
+```bash
+python app.py
+```
+Open the provided URL (default: `http://localhost:3000`) in your browser. Paste your credentials into the form and click "Run Agent Now" to execute the script.
 
 ### Testing
 
