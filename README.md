@@ -1,4 +1,4 @@
-# Project Sentry-Pay
+# Rybot
 
 An autonomous Python-based "Bill Payment Reminder Agent" that scans your Gmail for upcoming bills and sends alerts via Telegram.
 
@@ -7,7 +7,7 @@ An autonomous Python-based "Bill Payment Reminder Agent" that scans your Gmail f
 - **Gmail Integration**: Fetches unread emails from the last 24 hours with keywords like "Statement", "Invoice", or "Due".
 - **AI Analysis**: Uses Gemini Flash to extract Biller, Amount, and Due Date.
 - **Smart Trigger**: Alerts only if the Due Date is exactly 3 days away.
-- **Telegram Alerts**: Sends formatted notifications with "Pay Now" links.
+- **Telegram Alerts**: Sends formatted notifications.
 - **Automation**: Designed to run daily via GitHub Actions.
 
 ## Setup

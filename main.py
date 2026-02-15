@@ -128,9 +128,8 @@ def analyze_with_gemini(email_content):
     1. Biller Name
     2. Amount due (with currency symbol if available)
     3. Due Date (format: YYYY-MM-DD)
-    4. Payment Link (URL, if found)
 
-    Return the result in valid JSON format with keys: 'biller', 'amount', 'due_date', 'payment_link'.
+    Return the result in valid JSON format with keys: 'biller', 'amount', 'due_date'.
     If any field is missing, set it to null. Do not include markdown formatting (like ```json) in the response.
 
     Email Content:
@@ -179,7 +178,7 @@ def send_telegram(message):
         print(f"Error sending Telegram message: {e}")
 
 def main():
-    print("Starting Project Sentry-Pay...")
+    print("Starting Rybot...")
     emails = fetch_emails()
     print(f"Found {len(emails)} potential bill emails.")
 
@@ -200,17 +199,12 @@ def main():
                     if due_date == target_date:
                         biller = data.get('biller') or "Unknown Biller"
                         amount = data.get('amount') or "Unknown Amount"
-                        payment_link = data.get('payment_link')
-
-                        if not payment_link:
-                             payment_link = f"https://www.google.com/search?q=pay+{biller.replace(' ', '+')}"
 
                         message = (
                             f"*Bill Payment Reminder* 🚨\n\n"
                             f"**Biller:** {biller}\n"
                             f"**Amount:** {amount}\n"
-                            f"**Due Date:** {due_date_str}\n\n"
-                            f"[Pay Now]({payment_link})"
+                            f"**Due Date:** {due_date_str}\n"
                         )
                         send_telegram(message)
                     else:

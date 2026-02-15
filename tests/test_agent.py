@@ -3,7 +3,7 @@ from unittest.mock import patch, MagicMock
 import datetime
 import main
 
-class TestSentryPay(unittest.TestCase):
+class TestRybot(unittest.TestCase):
 
     @patch('main.fetch_emails')
     @patch('main.analyze_with_gemini')
@@ -19,8 +19,7 @@ class TestSentryPay(unittest.TestCase):
         mock_analyze.return_value = {
             'biller': 'Electric Company',
             'amount': '$120.00',
-            'due_date': due_date_str,
-            'payment_link': 'http://pay.com'
+            'due_date': due_date_str
         }
 
         # Execute
@@ -34,8 +33,8 @@ class TestSentryPay(unittest.TestCase):
         self.assertIn("Electric Company", message)
         self.assertIn("$120.00", message)
         self.assertIn(due_date_str, message)
-        self.assertIn("http://pay.com", message)
-        print("Test passed: Notification sent for bill due in 3 days.")
+        self.assertNotIn("http", message) # Verify no links
+        print("Test passed: Notification sent for bill due in 3 days (without link).")
 
     @patch('main.fetch_emails')
     @patch('main.analyze_with_gemini')
@@ -51,8 +50,7 @@ class TestSentryPay(unittest.TestCase):
         mock_analyze.return_value = {
             'biller': 'Water Company',
             'amount': '$50.00',
-            'due_date': due_date_str,
-            'payment_link': None
+            'due_date': due_date_str
         }
 
         # Execute
