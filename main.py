@@ -15,13 +15,6 @@ load_dotenv()
 
 # Constants
 SCOPES = ['https://www.googleapis.com/auth/gmail.readonly']
-TELEGRAM_BOT_TOKEN = os.getenv('TELEGRAM_BOT_TOKEN')
-TELEGRAM_CHAT_ID = os.getenv('TELEGRAM_CHAT_ID')
-GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
-
-# Configure Gemini
-if GEMINI_API_KEY:
-    genai.configure(api_key=GEMINI_API_KEY)
 
 def get_gmail_service():
     """Authenticate and return the Gmail service."""
@@ -83,17 +76,21 @@ def fetch_emails():
 
             # Extract body
             body = ""
+            html_body = ""
             if 'parts' in msg['payload']:
                 for part in msg['payload']['parts']:
                     if part['mimeType'] == 'text/plain':
                         data = part['body'].get('data')
                         if data:
                             body = base64.urlsafe_b64decode(data).decode()
-                            break
                     elif part['mimeType'] == 'text/html':
-                         # If plain text not found yet, maybe use html part (simplified)
-                         # Ideally we prefer plain text, but if only HTML exists...
-                         pass
+                         data = part['body'].get('data')
+                         if data:
+                             html_body = base64.urlsafe_b64decode(data).decode()
+
+                # Use plain text if available, otherwise use HTML
+                if not body and html_body:
+                    body = html_body
 
                 # If still no body, check if payload has body directly (simple message)
                 if not body and 'body' in msg['payload']:
@@ -117,9 +114,13 @@ def fetch_emails():
 
 def analyze_with_gemini(email_content):
     """Analyze email content with Gemini to extract bill details."""
-    if not GEMINI_API_KEY:
+    api_key = os.getenv('GEMINI_API_KEY')
+    if not api_key:
         print("Gemini API Key not set.")
         return None
+
+    # Configure each time to ensure we pick up the latest env var
+    genai.configure(api_key=api_key)
 
     model = genai.GenerativeModel('gemini-1.5-flash')
 
@@ -156,13 +157,16 @@ def analyze_with_gemini(email_content):
 
 def send_telegram(message):
     """Send a message via Telegram."""
-    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
+    bot_token = os.getenv('TELEGRAM_BOT_TOKEN')
+    chat_id = os.getenv('TELEGRAM_CHAT_ID')
+
+    if not bot_token or not chat_id:
         print("Telegram credentials not set. Skipping notification.")
         return
 
-    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+    url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
     payload = {
-        "chat_id": TELEGRAM_CHAT_ID,
+        "chat_id": chat_id,
         "text": message,
         "parse_mode": "Markdown",
         "disable_web_page_preview": True
@@ -202,9 +206,9 @@ def main():
 
                         message = (
                             f"*Bill Payment Reminder* 🚨\n\n"
-                            f"**Biller:** {biller}\n"
-                            f"**Amount:** {amount}\n"
-                            f"**Due Date:** {due_date_str}\n"
+                            f"*Biller:* {biller}\n"
+                            f"*Amount:* {amount}\n"
+                            f"*Due Date:* {due_date_str}\n"
                         )
                         send_telegram(message)
                     else:
